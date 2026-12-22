@@ -30,6 +30,8 @@ class MyTextSanitizerExtension
     public $myts;
     public $config;
     public $image_path;
+    // 共用設定檔快取，避免每請求重讀設定檔
+    public static $configCache = [];
 
     /**
      * Constructor
@@ -62,14 +64,16 @@ class MyTextSanitizerExtension
             $configFileName = $pathConfig . '/config.php';
             $distFileName = $pathDist . '/config.dist.php';
         }
+        if (isset(self::$configCache[$configFileName])) {
+            return self::$configCache[$configFileName];
+        }
         if (!file_exists($configFileName)) {
             if (false === copy($distFileName, $configFileName)) {
                 trigger_error('Could not create textsanitizer config file ' . basename($configFileName));
                 return $a = [];
             }
         }
-        $configs = include $configFileName;
-        return $configs;
+        return self::$configCache[$configFileName] = include $configFileName;
     }
 
     /**
@@ -195,13 +199,17 @@ class MyTextSanitizer
         $configFileName = $this->path_config . '/config.php';
         $distFileName = $this->path_basic . '/config.dist.php';
 
+        if (isset(MyTextSanitizerExtension::$configCache[$configFileName])) {
+            return MyTextSanitizerExtension::$configCache[$configFileName];
+        }
+
         if (!file_exists($configFileName)) {
             if (false === copy($distFileName, $configFileName)) {
                 trigger_error('Could not create textsanitizer config file ' . basename($configFileName));
                 return [];
             }
         }
-        return include $configFileName;
+        return MyTextSanitizerExtension::$configCache[$configFileName] = include $configFileName;
     }
 
     /**
