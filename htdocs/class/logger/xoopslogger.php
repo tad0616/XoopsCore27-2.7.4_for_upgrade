@@ -154,6 +154,8 @@ class XoopsLogger
             set_error_handler('XoopsErrorHandler_HandleError');
             // grab any uncaught exception
             set_exception_handler([$instance, 'handleException']);
+            // 【tadtools 客製】捕捉引擎層級致命錯誤（E_ERROR/E_PARSE 等）並寫入 tadtools_error.log
+            register_shutdown_function([$instance, 'handleShutdown']);
         }
 
         return $instance;
@@ -387,10 +389,13 @@ class XoopsLogger
                 $includeTrace = false;
                 $errstr       = substr($errstr, 8);
             }
+            // 【tadtools 客製】所有致命錯誤一律產生錯誤編號並寫入 tadtools_error.log
+            $errorId = bin2hex(random_bytes(8));
+            $this->writeTadtoolsErrorLog($errorId, $errstr, $errfile, $errline, $trace);
+
             // tadtools 會依據 hide_error_messages 偏好設定此全域變數。
             // 啟用時隱藏致命錯誤訊息與回溯資訊。
             if (!empty($GLOBALS['tadtools_hide_error_messages'])) {
-                $errorId    = bin2hex(random_bytes(8));
                 $logMessage = str_replace(["\r", "\n"], ' ', (string) $errstr);
                 $logFile    = str_replace(["\r", "\n"], ' ', (string) $errfile);
                 error_log(sprintf(
@@ -441,14 +446,41 @@ class XoopsLogger
     }
 
     /**
+     * 【tadtools 客製】捕捉 PHP 引擎層級的致命錯誤（E_ERROR、E_PARSE、E_CORE_ERROR、E_COMPILE_ERROR）
+     * 這類錯誤不會進入 set_error_handler / set_exception_handler，需透過 shutdown function 補記。
+     */
+    public function handleShutdown()
+    {
+        $error = error_get_last();
+        if (!is_array($error)) {
+            return;
+        }
+        $fatalTypes = [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR];
+        if (!in_array($error['type'], $fatalTypes, true)) {
+            return;
+        }
+        $errorId = bin2hex(random_bytes(8));
+        $this->writeTadtoolsErrorLog(
+            $errorId,
+            (string) ($error['message'] ?? ''),
+            (string) ($error['file'] ?? ''),
+            (int) ($error['line'] ?? 0),
+            []
+        );
+    }
+
+    /**
      * 【tadtools 客製】將致命錯誤以一行一筆 JSON 寫入 XOOPS_VAR_PATH/logs/tadtools_error.log。
      * 後台「錯誤查詢」(modules/tadtools/admin/error_log.php) 透過 class/ErrorLog.php 讀取此檔，
-     * 兩邊的檔案路徑必須一致。升級 XOOPS 時，請連同 handleError() 內的呼叫一併保留。
+     * 兩邊的檔案路徑必須一致。升級 XOOPS 時，請連同 getInstance() 與 handleError() 內的呼叫一併保留。
      * 寫入失敗時不可再丟出錯誤，以免干擾原本的錯誤處理流程。
      */
     protected function writeTadtoolsErrorLog($errorId, $errstr, $errfile, $errline, $trace = null)
     {
         try {
+            if (!defined('XOOPS_VAR_PATH')) {
+                return;
+            }
             $dir = XOOPS_VAR_PATH . '/logs';
             if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
                 return;
@@ -482,8 +514,8 @@ class XoopsLogger
             }
             $steps = [];
             foreach ((array) $trace as $step) {
-                if (isset($step['file'])) {
-                    $steps[] = $step['file'] . ':' . ($step['line'] ?? '');
+                if (is_array($step) && isset($step['file'])) {
+                    $steps[] = $this->sanitizePath($step['file']) . ':' . ($step['line'] ?? '');
                     if (count($steps) >= 10) {
                         break;
                     }
@@ -496,7 +528,7 @@ class XoopsLogger
                 'id'      => $errorId,
                 'time'    => date('Y-m-d H:i:s'),
                 'message' => $errstr,
-                'file'    => $errfile,
+                'file'    => $this->sanitizePath((string) $errfile),
                 'line'    => $errline,
                 'method'  => $_SERVER['REQUEST_METHOD'] ?? '',
                 'uri'     => $uri,

@@ -523,12 +523,38 @@ class Upgrade_2511 extends XoopsUpgrade
     private $pathsToCheck;
 
     /**
+     * Whether the operator asked to skip the recursive index.html scan via URL
+     * parameter (?skip_rmindexhtml=1 or ?skip_rmindexhtml). Persisted in the
+     * session so subsequent POST steps in the wizard do not re-trigger the scan;
+     * passing ?skip_rmindexhtml=0 clears the flag.
+     *
+     * @return bool
+     */
+    private function isRmIndexHtmlSkipped(): bool
+    {
+        if (isset($_GET['skip_rmindexhtml'])) {
+            $val = strtolower(trim((string) $_GET['skip_rmindexhtml']));
+            if (in_array($val, ['0', 'false', 'no', 'off'], true)) {
+                unset($_SESSION['rmindexhtml-skip-2511']);
+            } else {
+                $_SESSION['rmindexhtml-skip-2511'] = true;
+            }
+        }
+
+        return !empty($_SESSION['rmindexhtml-skip-2511']);
+    }
+
+    /**
      * Do we need to remove any index.html files that were replaced by index.php files?
      *
      * @return bool true if patch IS applied, false if NOT applied
      */
     public function check_rmindexhtml(): bool
     {
+        if ($this->isRmIndexHtmlSkipped()) {
+            return true;
+        }
+
         /**
          * If we find an index.html that is writable, we know there is work to do
          *
@@ -559,6 +585,10 @@ class Upgrade_2511 extends XoopsUpgrade
      */
     public function apply_rmindexhtml(): bool
     {
+        if ($this->isRmIndexHtmlSkipped()) {
+            return true;
+        }
+
         $failed = [];
         /**
          * unlink() each file check_rmindexhtml() counts (writable ones), recording

@@ -133,9 +133,13 @@ if ('' === $uname || '' === $pass) {
                 E_USER_WARNING
             );
         }
+        $skipRmIndexHtml             = !empty($_SESSION['rmindexhtml-skip-2511']);
         $_SESSION                    = [];
         $_SESSION['xoopsUserId']     = $user->getVar('uid');
         $_SESSION['xoopsUserGroups'] = $user->getGroups();
+        if ($skipRmIndexHtml) {
+            $_SESSION['rmindexhtml-skip-2511'] = true;
+        }
         // The stamp include/common.php checks on every request: without it an
         // enrolled webmaster signed in while the policy is off loses this
         // session on the redirect.

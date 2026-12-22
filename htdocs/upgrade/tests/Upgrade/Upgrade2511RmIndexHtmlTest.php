@@ -70,6 +70,7 @@ final class Upgrade2511RmIndexHtmlTest extends TestCase
 
     protected function tearDown(): void
     {
+        unset($_GET['skip_rmindexhtml'], $_SESSION['rmindexhtml-skip-2511'], $_SESSION['rmindexhtml-warned-2511']);
         foreach (['a', 'b'] as $dir) {
             $path = $this->root . '/' . $dir;
             if (is_dir($path)) {
@@ -106,6 +107,26 @@ final class Upgrade2511RmIndexHtmlTest extends TestCase
         self::assertFileDoesNotExist("{$this->root}/b/index.html");
         self::assertTrue($patch->check_rmindexhtml());
         self::assertSame('', $patch->message());
+    }
+
+    #[Test]
+    public function skipQueryParameterBypassesScanAndPersistsInSession(): void
+    {
+        $this->pair('a');
+        $patch = new Upgrade2511Stub($this->root);
+
+        $_GET['skip_rmindexhtml'] = '1';
+        self::assertTrue($patch->check_rmindexhtml());
+        self::assertTrue($patch->apply_rmindexhtml());
+        self::assertFileExists("{$this->root}/a/index.html", 'skipped scan must not unlink files');
+
+        // Persists across subsequent requests without the query parameter
+        unset($_GET['skip_rmindexhtml']);
+        self::assertTrue($patch->check_rmindexhtml());
+
+        // Passing 0 re-enables the scan
+        $_GET['skip_rmindexhtml'] = '0';
+        self::assertFalse($patch->check_rmindexhtml());
     }
 
     #[Test]

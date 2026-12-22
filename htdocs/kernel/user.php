@@ -97,19 +97,19 @@ class XoopsUser extends XoopsObject
     {
         $this->initVar('uid', XOBJ_DTYPE_INT, null, false);
         $this->initVar('name', XOBJ_DTYPE_TXTBOX, null, false, 60);
-        $this->initVar('uname', XOBJ_DTYPE_TXTBOX, null, true, 25);
-        $this->initVar('email', XOBJ_DTYPE_TXTBOX, null, true, 60);
-        $this->initVar('url', XOBJ_DTYPE_TXTBOX, null, false, 100);
+        $this->initVar('uname', XOBJ_DTYPE_TXTBOX, null, true, 255);
+        $this->initVar('email', XOBJ_DTYPE_TXTBOX, null, true, 255);
+        $this->initVar('url', XOBJ_DTYPE_TXTBOX, null, false, 255);
         $this->initVar('user_avatar', XOBJ_DTYPE_TXTBOX, null, false, 30);
         $this->initVar('user_regdate', XOBJ_DTYPE_INT, null, false);
-        $this->initVar('user_icq', XOBJ_DTYPE_TXTBOX, null, false, 15);
-        $this->initVar('user_from', XOBJ_DTYPE_TXTBOX, null, false, 100);
+        $this->initVar('user_icq', XOBJ_DTYPE_TXTBOX, null, false, 255);
+        $this->initVar('user_from', XOBJ_DTYPE_TXTBOX, null, false, 255);
         $this->initVar('user_sig', XOBJ_DTYPE_TXTAREA, null, false, null);
         $this->initVar('user_viewemail', XOBJ_DTYPE_INT, 0, false);
         $this->initVar('actkey', XOBJ_DTYPE_OTHER, null, false);
-        $this->initVar('user_aim', XOBJ_DTYPE_TXTBOX, null, false, 18);
-        $this->initVar('user_yim', XOBJ_DTYPE_TXTBOX, null, false, 25);
-        $this->initVar('user_msnm', XOBJ_DTYPE_TXTBOX, null, false, 100);
+        $this->initVar('user_aim', XOBJ_DTYPE_TXTBOX, null, false, 255);
+        $this->initVar('user_yim', XOBJ_DTYPE_TXTBOX, null, false, 255);
+        $this->initVar('user_msnm', XOBJ_DTYPE_TXTBOX, null, false, 255);
         $this->initVar('pass', XOBJ_DTYPE_TXTBOX, null, false, 255);
         $this->initVar('posts', XOBJ_DTYPE_INT, null, false);
         $this->initVar('attachsig', XOBJ_DTYPE_INT, 0, false);
@@ -123,7 +123,7 @@ class XoopsUser extends XoopsObject
         // RMV-NOTIFY
         $this->initVar('notify_method', XOBJ_DTYPE_OTHER, XOOPS_NOTIFICATION_METHOD_PM, false);
         $this->initVar('notify_mode', XOBJ_DTYPE_OTHER, XOOPS_NOTIFICATION_MODE_SENDALWAYS, false);
-        $this->initVar('user_occ', XOBJ_DTYPE_TXTBOX, null, false, 100);
+        $this->initVar('user_occ', XOBJ_DTYPE_TXTBOX, null, false, 255);
         $this->initVar('bio', XOBJ_DTYPE_TXTAREA, null, false, null);
         $this->initVar('user_intrest', XOBJ_DTYPE_TXTBOX, null, false, 150);
         $this->initVar('user_mailok', XOBJ_DTYPE_INT, 1, false);
